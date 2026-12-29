@@ -1,0 +1,55 @@
+{
+ "language": "he",
+ "headline": "מעצבת גרפית",
+ "headline_facts": [
+  "acme.rebrand"
+ ],
+ "profile": [
+  {
+   "text": "Designer with packaging work.",
+   "facts": [
+    "acme.rebrand"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "group": "Tools",
+   "items": [
+    {
+     "text": "C# #1 *bold* $x$ @ref",
+     "facts": [
+      "skill.csharp"
+     ]
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "title": "ניסיון",
+   "items": [
+    {
+     "heading": "Acme",
+     "sub": "Haifa",
+     "dates": "2021 - 2024",
+     "facts": [
+      "acme.rebrand"
+     ],
+     "bullets": [
+      {
+       "text": "מיתוג מחדש של 3 קווי מוצרים, 1,200 קבצים",
+       "facts": [
+        "acme.rebrand"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "languages": [
+  "עברית (שפת אם)",
+  "אנגלית (טובה)"
+ ]
+}

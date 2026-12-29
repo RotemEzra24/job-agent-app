@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Job Agent</title>
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--line:#dfe3dd;--text:#1c2420;--muted:#5f6b64;--main:#0f6b4f;--soft:#e6f2ec;
+ --amber:#fff3d6;--amberT:#7a5200;--red:#fbe6e4;--redT:#8f2018}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2320;--line:#323a36;--text:#e9eeeb;--muted:#9faba4;--main:#4fc296;
+ --soft:#1d3a2f;--amber:#3d3115;--amberT:#f1cd7c;--red:#43211e;--redT:#f3a9a1}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI",-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:hover{border-color:var(--main)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+button.p{background:var(--main);border-color:var(--main);color:#fff}
+@media(prefers-color-scheme:dark){button.p{color:#0c1a14}}
+button.link{border:0;background:none;padding:0;color:var(--main);text-decoration:underline}
+input,select,textarea{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
+header{display:flex;gap:6px;align-items:center;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:18px;margin:0 0 0 18px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border-color:transparent}
+nav button.on{background:var(--soft);color:var(--main);font-weight:600}
+main{max-width:1080px;margin:0 auto;padding:20px 24px 90px}
+#next{background:var(--soft);border:1px solid var(--main);border-radius:12px;padding:16px 18px;margin-bottom:20px}
+#next h2{margin:0 0 4px;font-size:17px}
+#next p{margin:0 0 10px}
+.cmd{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+code{direction:ltr;unicode-bidi:isolate;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font:14px Consolas,Menlo,monospace}
+.job{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.job h3{margin:0;font-size:16px;display:inline}
+.top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:13.5px}
+.pill{border-radius:20px;padding:1px 10px;font-size:13px;background:var(--bg);color:var(--muted);white-space:nowrap}
+.good{background:var(--soft);color:var(--main)}.stretch{background:var(--amber);color:var(--amberT)}.gap{background:var(--red);color:var(--redT)}
+.job ul{margin:6px 0;padding-inline-start:20px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.bar{display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap}
+.bar input[type=search]{width:260px}
+.grow{flex:1}
+.warn{background:var(--amber);color:var(--amberT);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.box h2{margin:0 0 8px;font-size:16px}
+.fact{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:center}
+.fact input{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+label{display:block;font-size:14px}label span{display:block;margin-bottom:3px;color:var(--muted)}
+ol.steps{padding-inline-start:22px}ol.steps li{margin-bottom:10px}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:24px;text-align:center}
+#drop.over{border-color:var(--main);background:var(--soft)}
+#toast{position:fixed;bottom:20px;inset-inline-start:24px;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;max-width:460px}
+dialog{border:1px solid var(--line);border-radius:14px;padding:20px;width:min(640px,92vw);background:var(--card);color:var(--text)}
+dialog::backdrop{background:#0006}
+dialog h2{margin:0 0 10px;font-size:17px}
+dialog textarea{height:240px}
+</style>
+</head>
+<body>
+<header><h1>Job Agent</h1><nav id="nav"></nav></header>
+<main><div id="next"></div><div id="view"></div></main>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept=".pdf,.docx,.txt" hidden>
+<script>
+let S=null, TAB="", Q="", HIDE=true, LAST="";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const V={good:"מתאים",stretch:"מתאים חלקית",gap:"חסרה דרישת חובה","":"עוד לא נבדק"};
+const OUT={"":"עוד אין תשובה",phone:"שיחת טלפון",interview:"ראיון",offer:"הצעה",rejected:"דחו",no_reply:"לא ענו"};
+const ago=d=>d==null?"":d===0?"היום":d===1?"אתמול":`לפני ${d} ימים`;
+const day=d=>d?d.split("-").reverse().slice(0,2).join("."):"";
+
+async function post(path,body){
+  const r=await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status); return j.message;
+}
+let tt; function toast(m){ if(!m)return; const t=$("toast"); t.textContent=m; t.style.display="block"; clearTimeout(tt); tt=setTimeout(()=>t.style.display="none",5000); }
+async function act(path,body){ try{ toast(await post(path,body)); await load(true); return true; }catch(e){ if(e.message==="NEED_AD"){ pasteAd(body.id); } else toast("⚠️ "+e.message); return false; } }
+async function copy(t){
+  try{ await navigator.clipboard.writeText(t); }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); }
+  toast("הועתק. עברו ל-Claude, הדביקו (Ctrl+V) ולחצו Enter");
+}
+const cmd=c=>`<span class="cmd"><code>${esc(c)}</code><button class="p" data-copy="${esc(c)}">העתקה</button></span>`;
+
+async function load(force){
+  let raw; try{ const r=await fetch("/api/state"); raw=await r.text(); if(!r.ok) throw new Error(JSON.parse(raw).error); }catch(e){ toast("⚠️ "+e.message); return; }
+  if(!force && (raw===LAST || $("dlg").open || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))) return;
+  LAST=raw; S=JSON.parse(raw);
+  if(!TAB) TAB = !S.profile ? "start" : S.jobs.some(j=>j.best) ? "best" : "all";
+  render();
+}
+const open_=()=>S.jobs.filter(j=>j.status==="open");
+function render(){
+  const o=open_(), n={start:"התחלה",best:`לשלוח קודם (${o.filter(j=>j.best).length})`,all:`כל המשרות (${o.length})`,
+    applied:`הוגשו (${S.jobs.filter(j=>j.status==="applied").length})`,profile:"הפרופיל שלי"};
+  $("nav").innerHTML=Object.entries(n).map(([k,v])=>`<button data-tab="${k}" class="${k===TAB?"on":""}">${v}</button>`).join("");
+  next(); ({start,best,all,applied,profile:prof})[TAB]();
+}
+// one clear next step, always at the top
+function next(){
+  const asks=S.profile?S.profile.facts.filter(f=>f.status==="ask").length:0; let t,p,c="";
+  if(!S.cv){ t="מתחילים: מעלים קורות חיים"; p="גררו לכאן את הקובץ, או בחרו אותו. הוא נשמר רק במחשב שלכם."; c=`<button class="p" data-do="pick">בחירת קובץ</button>`; }
+  else if(!S.profile){ t="עכשיו Claude מכיר אתכם"; p="פתחו את Claude בתיקיית JobAgent (הסבר במסך ההתחלה), הדביקו את הפקודה הזו וענו על כמה שאלות."; c=cmd("/job-start"); }
+  else if(S.queue){ t=`${S.queue===1?"בקשה אחת מחכה":S.queue+" בקשות מחכות"} ל-Claude`; p="הדביקו ב-Claude את הפקודה, והתוצאות יופיעו כאן לבד."; c=cmd("/job-go"); }
+  else if(asks){ t=`${asks===1?"פרט אחד מחכה":asks+" פרטים מחכים"} לאישור שלכם`; p="Claude לא ישתמש בהם בקורות החיים עד שתאשרו."; c=`<button class="p" data-tab="profile">לאישור הפרטים</button>`; }
+  else if(!S.jobs.length||S.search_days==null||S.search_days>=2){ t=S.jobs.length?"זמן לחפש משרות חדשות":"הפרופיל מוכן, מחפשים משרות"; p=(S.search_days!=null?`החיפוש האחרון היה ${ago(S.search_days)}. `:"")+"החיפוש לוקח כמה דקות."; c=cmd("/job-search"); }
+  else { const f=S.jobs.filter(j=>j.follow_up).length; t="הכול מעודכן"; p=f?`${f===1?"הגשה אחת מחכה":f+" הגשות מחכות"} לתזכורת מנומסת. בינתיים, שלחו לפי הסדר ב"לשלוח קודם".`:`החיפוש האחרון היה ${ago(S.search_days)}. שלחו לפי הסדר ב"לשלוח קודם".`; c=cmd("/job-search"); }
+  $("next").innerHTML=`<h2>${t}</h2><p>${p}</p>${c}`;
+}
+function start(){
+  $("view").innerHTML=`<div class="box"><h2>איך זה עובד</h2>
+   <p>האפליקציה מציגה את המשרות ואת קורות החיים. מי שמחפש, בודק וכותב הוא Claude, דרך המנוי שלכם. עוברים ביניהם עם העתקה והדבקה של פקודה קצרה.</p></div>
+  <div class="box"><h2>חיבור Claude, פעם אחת</h2><ol class="steps">
+   <li>מתקינים את <button class="link" data-link="https://claude.com/download">Claude Desktop</button> ונכנסים לחשבון. צריך מנוי Claude בתשלום.</li>
+   <li>ב-Claude פותחים את הלשונית <b>Code</b>, ובורר הסביבה בוחרים את האפשרות הראשונה תחת <b>Local</b>.</li>
+   <li>לוחצים על בורר התיקייה, <b>Open folder</b>, ובוחרים את התיקייה:<br><span class="cmd"><code>${esc(S.folder)}</code><button data-copy-path="${esc(S.folder)}">העתקת הנתיב</button><button data-open="folder">הצגת התיקייה</button></span></li>
+   <li>בודקים שהמודל הוא <b>Opus</b>. הוא כבר מוגדר כברירת מחדל בתיקייה.</li>
+   <li>מדביקים את הפקודה שמופיעה למעלה, ומאשרים אם Claude מבקש רשות להריץ את <code>jobtool</code>.</li></ol></div>
+  <div class="box"><h2>קורות החיים שלכם</h2><div id="drop"><p>${S.cv?`יש קובץ שמור: <code>${esc(S.cv)}</code>`:"גררו לכאן PDF, DOCX או TXT"}</p>
+   <button data-do="pick">${S.cv?"החלפת הקובץ":"בחירת קובץ"}</button></div>
+   ${S.cv&&S.profile?`<p class="muted">אחרי החלפה, הדביקו ב-Claude: <code>/job-start</code></p>`:""}</div>
+  <p class="muted">גרסה ${esc(S.version)}. האפליקציה לא מגישה מועמדות ולא שולחת הודעות. את זה עושים אתם.</p>`;
+}
+function card(j,applied){
+  const cv=j.asked.includes("cv"), chk=j.asked.includes("check");
+  const li=(t,x)=>x.length?`<div class="muted">${t}</div><ul>${x.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>`:"";
+  return `<article class="job"><div class="top">${j.best&&TAB==="best"?`<b>${j.best}.</b>`:""}<h3 dir="auto">${esc(j.title)}</h3><span dir="auto">${esc(j.company)}</span>
+    <span class="pill ${j.verdict}">${V[j.verdict]}${j.score!=null&&j.verdict?` ${j.score}`:""}</span>${j.closed?`<span class="pill gap">כנראה נסגרה</span>`:""}
+    ${!applied&&j.found_days!=null&&j.found_days<2?`<span class="pill good">חדש</span>`:""}</div>
+   <div class="muted"><span dir="auto">${esc(j.location)}</span>${j.posted?` · פורסם ${esc(day(j.posted))}`:""}${applied?` · הוגש ${ago(j.applied_days)}`:""}</div>
+   ${j.summary?`<div dir="auto">${esc(j.summary)}</div>`:""}
+   ${j.reasons.length||j.gaps.length?`<details ${TAB==="best"?"open":""}><summary class="muted">למה זה מתאים ומה חסר</summary>${li("מתאים:",j.reasons)}${li("חסר:",j.gaps)}</details>`:""}
+   ${j.notes?`<div class="muted" dir="auto">הערה: ${esc(j.notes)}</div>`:""}
+   ${j.has_cv&&!applied?`<div class="muted">קורות החיים מוכנים. קראו אותם לפני השליחה.${j.cv_warnings.length?` כדאי לבדוק ${j.cv_warnings.length} ניסוחים.`:""}</div>`:""}
+   ${j.follow_up?`<div class="warn">עברו ${j.applied_days} ימים בלי תשובה. זה זמן טוב לתזכורת קצרה ומנומסת.</div>`:""}
+   <div class="acts">${j.url?`<button data-link="${esc(j.url)}">פתיחת המודעה</button>`:""}
+    ${j.has_cv?`<button class="${applied?"":"p"}" data-open="cv" data-id="${j.id}">פתיחת קורות החיים</button><button data-open="cv_folder" data-id="${j.id}">התיקייה</button>`:""}
+    ${applied?`<select style="width:auto" data-out="${j.id}" aria-label="תשובה">${Object.entries(OUT).map(([k,v])=>`<option value="${k}" ${k===j.outcome?"selected":""}>${v}</option>`).join("")}</select>`
+     :cv||chk?`<span class="pill stretch">${cv?"קורות חיים":"בדיקת התאמה"}: מחכה ל-Claude</span><button data-act="unask" data-id="${j.id}">ביטול</button>`
+     :`<button class="${j.has_cv?"":"p"}" data-ask="cv" data-id="${j.id}">${j.has_cv?"קורות חיים מחדש":"קורות חיים למשרה הזו"}</button>${!j.verdict?`<button data-ask="check" data-id="${j.id}">בדיקת התאמה</button>`:""}`}
+    <span class="grow"></span><button data-note="${j.id}">הערה</button>
+    ${applied?`<button data-act="reopen" data-id="${j.id}">לא הגשתי</button>`:`<button data-act="applied" data-id="${j.id}">הגשתי</button><button data-act="hide" data-id="${j.id}">לא מעניין</button>`}
+   </div></article>`;
+}
+const match=j=>!Q||`${j.company} ${j.title} ${j.location}`.toLowerCase().includes(Q);
+function best(){ const r=open_().filter(j=>j.best).sort((a,b)=>a.best-b.best);
+  $("view").innerHTML=r.map(j=>card(j)).join("")||`<div class="box">עוד אין כאן משרות. אחרי חיפוש, עד 10 המשרות הכי מתאימות יופיעו כאן לפי סדר השליחה.</div>`; }
+function all(){
+  $("view").innerHTML=`<div class="bar"><input type="search" id="q" placeholder="חיפוש חברה, תפקיד או מקום" value="${esc(Q)}">
+   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="hide" style="width:auto" ${HIDE?"checked":""}>להסתיר משרות עם פער או שנסגרו</label>
+   <span class="grow"></span><button data-do="add">הוספת משרה</button></div><div id="list"></div>`;
+  $("q").oninput=e=>{Q=e.target.value.toLowerCase();list();}; $("hide").onchange=e=>{HIDE=e.target.checked;list();}; list();
+}
+function list(){
+  const a=open_().filter(match), r=a.filter(j=>!HIDE||(j.verdict!=="gap"&&!j.closed));
+  const o={good:0,"":1,stretch:2,gap:3}; r.sort((x,y)=>o[x.verdict]-o[y.verdict]||(y.score||0)-(x.score||0));
+  $("list").innerHTML=(a.length>r.length?`<p class="muted">${a.length-r.length===1?"משרה אחת מוסתרת":a.length-r.length+" משרות מוסתרות"}</p>`:"")+(r.map(j=>card(j)).join("")||`<div class="box">אין משרות להצגה.</div>`);
+}
+function applied(){ const r=S.jobs.filter(j=>j.status==="applied").sort((a,b)=>a.applied_days-b.applied_days);
+  const got=r.filter(j=>["phone","interview","offer"].includes(j.outcome)).length;
+  $("view").innerHTML=(r.length?`<p class="muted">${r.length===1?"הגשה אחת":r.length+" הגשות"}, התקדמו לשיחה או לראיון: ${got}</p>`:"")+(r.map(j=>card(j,true)).join("")||`<div class="box">כשתסמנו "הגשתי" על משרה, היא תעבור לכאן.</div>`); }
+function prof(){
+  const p=S.profile; if(!p){ $("view").innerHTML=`<div class="box">הפרופיל ייווצר אחרי ש-Claude יקרא את קורות החיים.</div>`; return; }
+  const pr=p.preferences, groups={}; p.facts.forEach(f=>(groups[f.group||"כללי"]??=[]).push(f));
+  const inp=(k,t,v)=>`<label><span>${t}</span><input name="${k}" dir="auto" value="${esc(Array.isArray(v)?v.join(", "):v??"")}"></label>`;
+  const sel=(k,t,v,o)=>`<label><span>${t}</span><select name="${k}">${Object.entries(o).map(([a,b])=>`<option value="${a}" ${String(v)===a?"selected":""}>${b}</option>`).join("")}</select></label>`;
+  $("view").innerHTML=`<form class="box" id="prefs"><h2>מה מחפשים</h2><p class="muted">כמה ערכים מפרידים בפסיק.</p><div class="grid">
+    ${inp("roles","תפקידים",pr.roles)}${inp("locations","אזורים",pr.locations)}${sel("remote","עבודה מרחוק",pr.remote,{ok:"אפשרי",only:"רק מרחוק",no:"לא"})}
+    ${inp("max_years","מקסימום שנות ניסיון במודעה",pr.max_years)}${inp("companies","חברות שמעניינות אתכם",pr.companies)}${inp("exclude_companies","חברות שלא",pr.exclude_companies)}
+    ${inp("exclude_words","מילים לסינון בשם המשרה",pr.exclude_words)}${inp("never_claim","לעולם לא לכתוב בקורות החיים",p.never_claim)}
+    ${sel("cv_language","שפת קורות החיים",pr.cv_language,{he:"עברית",en:"אנגלית"})}${sel("cv_pages","אורך קורות החיים",pr.cv_pages,{1:"עמוד אחד",2:"עד שני עמודים"})}${inp("notes","הערות ל-Claude",pr.notes)}</div>
+    <div class="acts"><button class="p">שמירה</button></div></form>
+   <div class="box"><h2>הפרטים שלי</h2><p class="muted">קורות החיים נכתבים רק מהשורות האלה. תקנו או מחקו כל מה שלא מדויק. להוספת פרט, ספרו עליו ל-Claude.</p>
+   ${Object.entries(groups).map(([g,fs])=>`<h3 dir="auto" style="font-size:14.5px;margin:16px 0 4px">${esc(g)}</h3>`+fs.map(f=>`<div class="fact">
+     ${f.status==="ask"?`<span class="pill stretch">לאישור</span>`:""}<input dir="auto" value="${esc(f.text)}" data-f="${esc(f.id)}" aria-label="פרט">
+     <button data-save="${esc(f.id)}">${f.status==="ask"?"נכון":"שמירה"}</button><button data-del="${esc(f.id)}">מחיקה</button></div>`).join("")).join("")}</div>
+   <div class="box"><h2>קורות חיים כלליים</h2>${S.general?`<button data-open="general">פתיחה</button> `:`<p class="muted">קובץ אחד לשליחה כשאין משרה מסוימת.</p>`}${cmd("/job-cv general")}</div>`;
+  $("prefs").onsubmit=e=>{e.preventDefault();act("prefs",Object.fromEntries(new FormData(e.target)));};
+}
+function dialog(html,ok){ const d=$("dlg"); d.innerHTML=`<form method="dialog">${html}<div class="acts"><button class="p" value="ok">אישור</button><button value="no" formnovalidate>ביטול</button></div></form>`;
+  d.onclose=()=>{ if(d.returnValue==="ok") ok(Object.fromEntries(new FormData(d.querySelector("form")))); d.returnValue=""; }; d.showModal(); }
+function pasteAd(id){ dialog(`<h2>חסר הטקסט של המודעה</h2><p>פתחו את המודעה, העתיקו את כל הטקסט כולל הדרישות, והדביקו כאן.</p><textarea name="ad" dir="auto" autofocus></textarea>`,v=>act("ad",{id,ad:v.ad})); }
+function addJob(){ dialog(`<h2>הוספת משרה שמצאתם</h2><div class="grid"><label><span>חברה</span><input name="company" required dir="auto"></label><label><span>תפקיד</span><input name="title" required dir="auto"></label>
+  <label><span>מקום</span><input name="location" dir="auto"></label><label><span>קישור</span><input name="url" type="url" dir="ltr"></label></div><label style="margin-top:10px"><span>טקסט המודעה המלא</span><textarea name="ad" dir="auto"></textarea></label>`,v=>act("add",v)); }
+async function upload(f){ if(!f)return; const r=await fetch("/api/upload",{method:"POST",headers:{"X-Name":encodeURIComponent(f.name)},body:f}); const j=await r.json(); toast(r.ok?j.message:"⚠️ "+j.error); load(true); }
+
+document.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b)return; const d=b.dataset;
+  if(d.tab){TAB=d.tab;render();scrollTo(0,0);} else if(d.copy)copy(d.copy); else if(d.copyPath){navigator.clipboard.writeText(d.copyPath).then(()=>toast("הנתיב הועתק"));}
+  else if(d.link)act("link",{url:d.link}); else if(d.open)act("open",{what:d.open,id:d.id}); else if(d.ask)act("ask",{id:d.id,task:d.ask});
+  else if(d.act==="hide")dialog("<h2>להסתיר את המשרה?</h2><p>היא לא תופיע שוב בחיפושים.</p>",()=>act("hide",{id:d.id}));
+  else if(d.act)act(d.act,{id:d.id}); else if(d.do==="pick")$("file").click(); else if(d.do==="add")addJob();
+  else if(d.note){const j=S.jobs.find(x=>x.id===d.note);dialog(`<h2>הערה</h2><textarea name="notes" dir="auto">${esc(j.notes)}</textarea>`,v=>act("notes",{id:d.note,notes:v.notes}));}
+  else if(d.save)act("fact",{fact:d.save,text:b.parentElement.querySelector("input").value});
+  else if(d.del)dialog("<h2>למחוק את הפרט?</h2><p>הוא לא יופיע יותר בקורות חיים חדשים.</p>",()=>act("fact",{fact:d.del,remove:true}));
+});
+document.addEventListener("change",e=>{ if(e.target.dataset.out)act("outcome",{id:e.target.dataset.out,outcome:e.target.value}); });
+$("file").onchange=e=>{upload(e.target.files[0]);e.target.value="";};
+addEventListener("dragover",e=>{e.preventDefault();$("drop")?.classList.add("over");});
+addEventListener("dragleave",()=>$("drop")?.classList.remove("over"));
+addEventListener("drop",e=>{e.preventDefault();$("drop")?.classList.remove("over");upload(e.dataTransfer.files[0]);});
+load(); setInterval(load,4000);
+</script>
+</body>
+</html>

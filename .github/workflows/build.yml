@@ -1,0 +1,51 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults: {run: {shell: pwsh}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - name: Tests
+        run: uv run pytest -q
+      - name: Build the programs
+        run: |
+          cd packaging
+          uv run pyinstaller jobagent.spec --noconfirm --distpath ../dist --workpath ../build
+      - name: Build the installer
+        run: |
+          $v = (uv run python -c "import jobagent_app; print(jobagent_app.__version__)").Trim()
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DVersion=$v" packaging\installer.iss
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Install it and use it like a real user
+        run: .\packaging\smoke.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: JobAgent-Setup
+          if-no-files-found: ignore
+          path: |
+            dist/*.exe
+            dist/*.png
+  release:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: JobAgent-Setup}
+      - run: gh release create "$GITHUB_REF_NAME" JobAgent-Setup.exe --title "Job Agent $GITHUB_REF_NAME" --notes "להורדה: JobAgent-Setup.exe. ההוראות בעמוד הראשי." --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

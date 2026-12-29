@@ -1,0 +1,50 @@
+{
+ "name": "Dana Example",
+ "headline": "Graphic Designer",
+ "contact": {
+  "email": "dana@example.com",
+  "phone": "+972 50 000 0000",
+  "city": "חיפה",
+  "links": [
+   {
+    "label": "Portfolio",
+    "url": "https://example.com/dana"
+   }
+  ]
+ },
+ "languages": [
+  "עברית (שפת אם)",
+  "אנגלית (טובה)"
+ ],
+ "facts": [
+  {
+   "id": "acme.rebrand",
+   "kind": "job",
+   "group": "Acme, Graphic Designer, Haifa, 2021-2024",
+   "text": "Led the rebrand of 3 product lines, 1,200 files",
+   "status": "ok"
+  },
+  {
+   "id": "acme.team",
+   "kind": "job",
+   "group": "Acme, Graphic Designer, Haifa, 2021-2024",
+   "text": "Trained 2 junior designers",
+   "status": "ask"
+  },
+  {
+   "id": "skill.csharp",
+   "kind": "skill",
+   "group": "Tools",
+   "text": "C# #1 *bold* $x$ @ref"
+  }
+ ],
+ "never_claim": [
+  "Photoshop"
+ ],
+ "preferences": {
+  "roles": [
+   "Designer"
+  ],
+  "cv_language": "en"
+ }
+}
