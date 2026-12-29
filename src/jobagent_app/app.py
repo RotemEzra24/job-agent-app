@@ -309,7 +309,8 @@ def open_window(url: str) -> bool:
         return False
     try:
         import webview
-        webview.create_window("Job Agent", url, width=1320, height=880, min_size=(900, 600), text_select=True)
+        webview.create_window("Job Agent", url, width=1000, height=680, min_size=(800, 560),
+                              maximized=True, text_select=True)          # fills any screen, a small laptop too
         webview.start(private_mode=False, storage_path=str(paths.work() / "window"))
         return True
     except Exception:  # noqa: BLE001

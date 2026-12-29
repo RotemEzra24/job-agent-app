@@ -42,8 +42,9 @@
   title(s.title)
   for it in s.items {
     block(below: 0.4em, above: 0.85em, breakable: false)[
-      #text(weight: "bold", it.heading) #h(1fr) #text(size: fs * 0.95pt, dir: ltr, it.dates)
-      #if it.sub != "" [ \ #text(size: fs * 0.95pt, fill: grey, it.sub) ]
+      #grid(columns: (1fr, auto), column-gutter: 1em, row-gutter: 0.5em, align: (start, end),   // a grid keeps its sides in mixed Hebrew and English
+        text(weight: "bold", it.heading), text(size: fs * 0.95pt, dir: ltr, it.dates),
+        ..if it.sub != "" { (text(size: fs * 0.95pt, fill: grey, it.sub), []) })
     ]
     if it.bullets.len() > 0 { list(..it.bullets) }
   }
